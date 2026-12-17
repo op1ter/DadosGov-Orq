@@ -226,10 +226,3 @@ docker compose down -v     # limpa bancos e volumes do zero
     ├── test_camara_client.py
     └── test_dags_integrity.py
 ```
-
----
-
-## 7. Pitch em Vídeo
-
-- **Link do vídeo:** *(adicionar após gravação — YouTube não listado ou Google Drive)*
-- **Instruções de acesso:** *(público/não listado sem necessidade de login)*
