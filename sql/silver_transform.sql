@@ -69,7 +69,15 @@ SELECT
     NULLIF(TRIM(r.payload->>'numDocumento'), '') AS num_documento,
     ROUND(COALESCE(NULLIF(r.payload->>'valorDocumento', '')::NUMERIC, 0), 2) AS valor_documento,
     ROUND(COALESCE(NULLIF(r.payload->>'valorGlosa', '')::NUMERIC, 0), 2) AS valor_glosa,
-    ROUND(COALESCE(NULLIF(r.payload->>'valorLiquido', '')::NUMERIC, 0), 2) AS valor_liquido,
+    -- Regra de qualidade: a API às vezes devolve `valorLiquido` com sinal invertido
+    -- (ex.: documento 750.00, glosa 0, líquido -750.00). Recalculamos pela fórmula da
+    -- CEAP (líquido = documento - glosa), que preserva compensações legítimas
+    -- (documento negativo). O valor original continua auditável no JSONB da Bronze.
+    ROUND(
+        COALESCE(NULLIF(r.payload->>'valorDocumento', '')::NUMERIC, 0)
+        - COALESCE(NULLIF(r.payload->>'valorGlosa', '')::NUMERIC, 0),
+        2
+    ) AS valor_liquido,
     COALESCE(NULLIF(UPPER(TRIM(r.payload->>'nomeFornecedor')), ''), 'NAO INFORMADO') AS nome_fornecedor,
     NULLIF(REGEXP_REPLACE(COALESCE(r.payload->>'cnpjCpfFornecedor', ''), '[^0-9]', '', 'g'), '') AS cnpj_cpf_fornecedor,
     COALESCE(NULLIF(r.payload->>'parcela', '')::INTEGER, 0) AS parcela,

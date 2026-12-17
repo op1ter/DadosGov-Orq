@@ -60,6 +60,7 @@ flowchart LR
 2. **Silver (`02_silver_camara`):**
    - Disparada automaticamente via **Data-Aware Trigger** quando a Bronze conclui.
    - Aplica tipagem estrita (`NUMERIC(12,2)`, `DATE`), normalização de textos/CNPJ/CPF, tratamento de valores nulos/glosas e deduplicação por `record_hash`.
+   - Recalcula `valor_liquido = valor_documento - valor_glosa` (fórmula da CEAP), corrigindo registros que a API devolve com sinal invertido.
    - Atualiza `silver.dim_deputados` e `silver.fato_despesas` de forma idempotente e publica no `Dataset` da Silver.
 3. **Gold (`03_gold_camara`):**
    - Disparada automaticamente via **Data-Aware Trigger** quando a Silver conclui.
@@ -95,6 +96,16 @@ flowchart LR
    - A Câmara possui 513 deputados em exercício. O pipeline suporta extração completa (`max_deputados=0`) ou limitada (padrão `25` no `.env` / `dag_run.conf`) para permitir validações e demonstrações rápidas sem sobrecarga da API pública.
 6. **Degradação segura do Telegram:**
    - Se `TELEGRAM_BOT_TOKEN` ou `TELEGRAM_CHAT_ID` não estiverem configurados no `.env`, os callbacks registram um `WARNING` nos logs do Airflow e não interrompem o pipeline.
+7. **Valor líquido recalculado na Silver:**
+   - Na amostra validada, cerca de 78% das despesas chegam da API com `valorLiquido = -valorDocumento` mesmo sem glosa, o que deixaria os marts Gold negativos. A Silver aplica a fórmula da CEAP (`documento - glosa`), que reconcilia 100% dos registros e preserva compensações legítimas (documento negativo). O valor original fica preservado no `JSONB` da Bronze para auditoria.
+
+---
+
+## Pitch em Vídeo
+
+- **Link:** [INSERIR LINK DO VÍDEO AQUI](#) *(YouTube não listado / Google Drive com acesso "qualquer pessoa com o link")*
+- **Duração:** 5–10 minutos — problema, arquitetura, demonstração do pipeline rodando e decisões técnicas.
+- **Slides:** [INSERIR LINK DOS SLIDES AQUI](#)
 
 ---
 
@@ -106,8 +117,8 @@ flowchart LR
 
 ### Passo 1 — Clonar o repositório e configurar variáveis de ambiente
 ```bash
-git clone <URL_DO_REPOSITORIO>
-cd Final-Orq
+git clone https://github.com/op1ter/DadosGov-Orq.git
+cd DadosGov-Orq
 cp .env.example .env
 ```
 

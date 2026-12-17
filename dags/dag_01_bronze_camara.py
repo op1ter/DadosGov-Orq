@@ -46,7 +46,8 @@ def bronze_camara_ingest():
         http_conn_id="camara_api_http",
         endpoint="api/v2/deputados?itens=1",
         request_params={},
-        response_check=lambda response: response.status_code == 200,
+        # Sem `response_check`: no provider HTTP, um response_check (callable não serializável)
+        # força o modo síncrono. O HttpHook já trata respostas não-2xx como "ainda indisponível".
         poke_interval=20,
         timeout=120,
         deferrable=True,
